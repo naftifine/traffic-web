@@ -60,6 +60,13 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    // Dev helper: skip backend verification if DEV_BYPASS_AUTH is set
+    if (localStorage.getItem('DEV_BYPASS_AUTH') === 'true') {
+      setCurrentUser(session);
+      setBootstrapping(false);
+      return;
+    }
+
     let active = true;
 
     async function verifySession() {

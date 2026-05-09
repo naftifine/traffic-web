@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://datn-backend.fly.dev';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 const VNEXPRESS_RSS_URL = 'https://vnexpress.net/rss/tin-moi-nhat.rss';
 const RSS_PROXY_URL = 'https://api.allorigins.win/raw?url=';
 
@@ -19,6 +19,21 @@ async function request(path, options = {}) {
   }
 
   return payload;
+}
+
+function buildQuery(params = {}) {
+  const searchParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') {
+      return;
+    }
+
+    searchParams.set(key, String(value));
+  });
+
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
 }
 
 export function loginRequest(body) {
@@ -135,6 +150,58 @@ export async function vnExpressNewsRequest() {
 
 export function healthRequest() {
   return request('/health', { method: 'GET' });
+}
+
+export function decisionSummaryRequest(params = {}) {
+  return request(`/api/decision/traffic/summary${buildQuery(params)}`, { method: 'GET' });
+}
+
+export function decisionRecommendationsRequest(params = {}) {
+  return request(`/api/decision/traffic/recommendations${buildQuery(params)}`, { method: 'GET' });
+}
+
+export function changePasswordRequest(token, body) {
+  return request('/api/auth/change-password', {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function uploadAvatarRequest(token, file) {
+  if (!file) {
+    throw new Error('No file provided');
+  }
+
+  const form = new FormData();
+  form.append('avatar', file);
+
+  const response = await fetch(`${API_BASE_URL}/api/auth/profile/avatar`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: form,
+  });
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(payload?.message || 'Không thể tải avatar lên.');
+  }
+
+  return response.json();
+}
+
+export function patchProfileRequest(token, body) {
+  return request('/api/auth/profile', {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 export { API_BASE_URL };

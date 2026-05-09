@@ -12,7 +12,7 @@ dist
 dist-ssr
 .env
 *.local
-# asset/traffic_weather_latest.csv
+asset/traffic_weather_latest.csv
 
 # Editor directories and files
 .vscode/*

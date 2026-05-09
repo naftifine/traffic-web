@@ -230,7 +230,7 @@ function RouteFinderPanel({
           <label htmlFor="end-place">Điểm kết thúc</label>
           <PlacesSearch
             id="end-place"
-            placeholder="Nhập tên địa điểm (vd: Sân bay Tân Sơn Nhất, Cầu Sài Gòn...)"
+            placeholder="Nhập tên địa điểm"
             value={endPlace?.name || ''}
             onPlaceSelected={setEndPlace}
             disabled={selectingMode === 'end'}

@@ -47,6 +47,12 @@ function RegisterPage() {
     <div className="auth-page">
       <div className="auth-cover">
         {/* <img src="/figma/2.2%20Sign%20Up%20-%20Empte%20State.png" alt="Figma sign up reference" /> */}
+        <img
+          src="/asset/logo.png"
+          alt="Logo"
+          className="auth-cover-logo"
+          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/asset/logo.jpg'; }}
+        />
       </div>
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2>Tạo tài khoản</h2>

@@ -353,51 +353,39 @@ export async function fetchGoogleRoute(startPlace, endPlace) {
     return cache[cacheKey];
   }
 
-  try {
-    const maps = await loadGoogleMapsApi(['places']);
-    const directionsService = new maps.DirectionsService();
+  const maps = await loadGoogleMapsApi(['places']);
+  const directionsService = new maps.DirectionsService();
 
-    const response = await directionsService.route({
-      origin: toDirectionsOrigin(startPlace),
-      destination: toDirectionsDestination(endPlace),
-      travelMode: maps.TravelMode.DRIVING,
-      provideRouteAlternatives: false,
-      language: 'vi',
-      drivingOptions: {
-        departureTime: new Date(),
-        trafficModel: maps.TrafficModel.BEST_GUESS,
-      },
-    });
+  const response = await directionsService.route({
+    origin: toDirectionsOrigin(startPlace),
+    destination: toDirectionsDestination(endPlace),
+    travelMode: maps.TravelMode.DRIVING,
+    provideRouteAlternatives: false,
+    language: 'vi',
+    drivingOptions: {
+      departureTime: new Date(),
+      trafficModel: maps.TrafficModel.BEST_GUESS,
+    },
+  });
 
-    const route = response.routes?.[0];
-    const positions = (route?.overview_path || []).map((point) => [point.lat(), point.lng()]);
+  const route = response.routes?.[0];
+  const positions = (route?.overview_path || []).map((point) => [point.lat(), point.lng()]);
+  const distanceMeters = Number(route?.legs?.[0]?.distance?.value ?? NaN);
+  const durationSeconds = Number(route?.legs?.[0]?.duration_in_traffic?.value ?? route?.legs?.[0]?.duration?.value ?? NaN);
 
-    if (!positions.length) {
-      throw new Error('No route geometry');
-    }
-
-    const result = {
-      positions,
-      distanceText: route?.legs?.[0]?.distance?.text || '',
-      durationText: route?.legs?.[0]?.duration_in_traffic?.text || route?.legs?.[0]?.duration?.text || '',
-    };
-
-    cache[cacheKey] = result;
-    setGoogleRouteCache(cache);
-    return result;
-  } catch (error) {
-    console.warn('Google directions failed, falling back to OSRM:', error);
-    const positions = await fetchRoadRoute({
-      latStart: startPlace.lat,
-      lonStart: startPlace.lon,
-      latEnd: endPlace.lat,
-      lonEnd: endPlace.lon,
-    });
-
-    return {
-      positions,
-      distanceText: '',
-      durationText: '',
-    };
+  if (!positions.length) {
+    throw new Error('No route geometry from Google API');
   }
+
+  const result = {
+    positions,
+    distanceText: route?.legs?.[0]?.distance?.text || '',
+    durationText: route?.legs?.[0]?.duration_in_traffic?.text || route?.legs?.[0]?.duration?.text || '',
+    distanceMeters: Number.isFinite(distanceMeters) ? distanceMeters : null,
+    durationSeconds: Number.isFinite(durationSeconds) ? durationSeconds : null,
+  };
+
+  cache[cacheKey] = result;
+  setGoogleRouteCache(cache);
+  return result;
 }

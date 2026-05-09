@@ -6,8 +6,10 @@ import './PlacesSearch.css';
  * Component tìm kiếm địa điểm với autocomplete
  */
 function PlacesSearch({
+  id,
   placeholder = 'Nhập tên địa điểm (vd: Bến Thành, Bitexco)',
   onPlaceSelected,
+  onInputChange,
   disabled = false,
   value = '',
   showMapSelect = false,
@@ -20,53 +22,84 @@ function PlacesSearch({
   const inputRef = useRef(null);
   const suggestionsRef = useRef(null);
   const searchTimeoutRef = useRef(null);
+  const searchRequestIdRef = useRef(0);
+  const userIsInputtingRef = useRef(false);
 
+  // Sync parent value prop to local state, but only if user is not actively typing
   useEffect(() => {
-    setSearchInput(value);
+    if (!userIsInputtingRef.current && value !== searchInput) {
+      setSearchInput(value);
+    }
   }, [value]);
 
-  // Handle input change with debouncing
-  const handleInputChange = useCallback(
-    (e) => {
-      const val = e.target.value;
-      setSearchInput(val);
-      setShowSuggestions(true);
+  // Debounced search effect tied to the local query state
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
 
-      // Clear previous timeout
+    const trimmedQuery = searchInput.trim();
+    if (disabled || trimmedQuery.length < 1) {
+      setSuggestions([]);
+      setIsSearching(false);
+      return undefined;
+    }
+
+    setIsSearching(true);
+    const requestId = searchRequestIdRef.current + 1;
+    searchRequestIdRef.current = requestId;
+
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const results = await searchPlaces(trimmedQuery);
+        if (searchRequestIdRef.current === requestId) {
+          setSuggestions(results);
+          setShowSuggestions(true);
+        }
+      } catch (error) {
+        console.warn('Search failed:', error);
+        if (searchRequestIdRef.current === requestId) {
+          setSuggestions([]);
+        }
+      } finally {
+        if (searchRequestIdRef.current === requestId) {
+          setIsSearching(false);
+        }
+      }
+    }, 350);
+
+    return () => {
       if (searchTimeoutRef.current) {
         clearTimeout(searchTimeoutRef.current);
       }
+    };
+  }, [disabled, searchInput]);
 
-      // Debounce search
-      if (val.trim().length >= 2) {
-        setIsSearching(true);
-
-        searchTimeoutRef.current = setTimeout(async () => {
-          const results = await searchPlaces(val);
-          setSuggestions(results);
-          setIsSearching(false);
-        }, 500);
-      } else {
-        setSuggestions([]);
-        setIsSearching(false);
-      }
-    },
-    [],
-  );
+  // Handle input change immediately; the effect below performs the debounced search
+  const handleInputChange = useCallback((e) => {
+    const nextValue = e.target.value;
+    userIsInputtingRef.current = true;
+    setSearchInput(nextValue);
+    onInputChange?.(nextValue);
+    setShowSuggestions(true);
+  }, [onInputChange]);
 
   // Handle suggestion click
   const handleSuggestionClick = useCallback(
     (suggestion) => {
+      userIsInputtingRef.current = false;
       setSearchInput(suggestion.name);
+      onInputChange?.(suggestion.name);
       setShowSuggestions(false);
       onPlaceSelected?.(suggestion);
+      setSuggestions([]);
     },
-    [onPlaceSelected],
+    [onInputChange, onPlaceSelected],
   );
 
   // Handle focus
   const handleFocus = useCallback(() => {
-    if (searchInput.trim().length >= 2 && suggestions.length > 0) {
+    if (searchInput.trim().length >= 1 && suggestions.length > 0) {
       setShowSuggestions(true);
     }
   }, [searchInput, suggestions]);
@@ -75,6 +108,7 @@ function PlacesSearch({
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (suggestionsRef.current && !suggestionsRef.current.contains(e.target) && inputRef.current && !inputRef.current.contains(e.target)) {
+        userIsInputtingRef.current = false;
         setShowSuggestions(false);
       }
     };
@@ -89,6 +123,7 @@ function PlacesSearch({
       if (searchTimeoutRef.current) {
         clearTimeout(searchTimeoutRef.current);
       }
+      searchRequestIdRef.current += 1;
     };
   }, []);
 
@@ -96,6 +131,7 @@ function PlacesSearch({
     <div className="places-search-container">
       <div className="places-search-input-wrapper">
         <input
+          id={id}
           ref={inputRef}
           type="text"
           placeholder={placeholder}
@@ -105,6 +141,12 @@ function PlacesSearch({
           disabled={disabled}
           className="places-search-input"
           autoComplete="off"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && suggestions.length > 0) {
+              e.preventDefault();
+              handleSuggestionClick(suggestions[0]);
+            }
+          }}
         />
         {isSearching && <span className="places-search-loading">⌛</span>}
         {showMapSelect && (
@@ -120,15 +162,14 @@ function PlacesSearch({
         )}
       </div>
 
-      {showSuggestions && searchInput.trim().length >= 2 && suggestions.length > 0 && (
+      {showSuggestions && searchInput.trim().length >= 1 && suggestions.length > 0 && (
         <div ref={suggestionsRef} className="places-suggestions-dropdown">
           {suggestions.map((suggestion, index) => (
-            <div
+            <button
               key={index}
+              type="button"
               className="places-suggestion-item"
               onClick={() => handleSuggestionClick(suggestion)}
-              role="button"
-              tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   handleSuggestionClick(suggestion);
@@ -141,7 +182,7 @@ function PlacesSearch({
                   {suggestion.address.city || suggestion.address.province || suggestion.address.country}
                 </div>
               )}
-            </div>
+            </button>
           ))}
         </div>
       )}

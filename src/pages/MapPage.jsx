@@ -8,11 +8,12 @@ import {
   Tooltip,
   useMap,
 } from 'react-leaflet';
-import { getLevelColor, levelLabels } from '../utils/traffic';
+import { getLevelColor, levelLabels, classifySpeedLevel, getSpeedLevelColor } from '../utils/traffic';
 import { useTrafficData } from '../utils/useTrafficData';
 import { fetchRoadRoute } from '../utils/routing';
 import RouteFinderPanel from '../components/RouteFinderPanel';
 import MapClickHandler from '../components/MapClickHandler';
+import TrafficLegend from '../components/TrafficLegend';
 
 const HCMC_CENTER = [10.7769, 106.7009];
 const ROUTE_CONCURRENCY = 5;
@@ -191,9 +192,6 @@ function MapPage() {
           <h2>Bản đồ kẹt xe TP.HCM</h2>
         </div>
         <div className="tag-group">
-          <span>Thông thoáng</span>
-          <span>Chậm</span>
-          <span>Kẹt cao</span>
           <button
             type="button"
             className="map-toggle-btn"
@@ -308,7 +306,7 @@ function MapPage() {
                     [segment.latEnd, segment.lonEnd],
                   ]}
                   pathOptions={{
-                    color: getLevelColor(segment.level),
+                    color: getSpeedLevelColor(classifySpeedLevel(segment.currentSpeed)),
                     weight: Math.max(2, 5 - segment.score * 2),
                     opacity: segment.level === 'heavy' ? 0.92 : 0.7,
                     lineCap: 'round',
@@ -329,12 +327,14 @@ function MapPage() {
             ))
             : null}
         </MapContainer>
+
+        {/* Traffic Speed Legend */}
+        {showTraffic && (
+          <div className="map-legend-overlay">
+            <TrafficLegend />
+          </div>
+        )}
       </div>
-      <p className="map-note">
-        {showTraffic
-          ? `${routeStatus}. Đang hiển thị ${Math.max(0, visibleSegments.length - missingRoutes)}/${visibleSegments.length} đoạn bám đường thực. Đã ẩn ${missingRoutes} đoạn chưa truy vấn được tuyến hợp lệ để tránh hiển thị sai.`
-          : 'Đã tắt hiển thị lớp đường tình trạng giao thông.'}
-      </p>
       {locationError ? <p className="error">{locationError}</p> : null}
     </div>
   );

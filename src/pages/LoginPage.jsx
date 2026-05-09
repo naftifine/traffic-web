@@ -31,7 +31,12 @@ function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-cover">
-        {/* <img src="/figma/2.%20Sign%20in%20%26%20Sign%20up.png" alt="Figma auth reference" /> */}
+        <img
+          src="/asset/logo.png"
+          alt="Logo"
+          className="auth-cover-logo"
+          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/asset/logo.jpg'; }}
+        />
       </div>
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2>Đăng nhập hệ thống</h2>

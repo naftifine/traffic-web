@@ -56,7 +56,11 @@ async function searchPlacesWithGoogleTextSearch(query) {
 
   const detailedResults = await Promise.all(
     predictions.slice(0, 8).map(async (prediction) => {
-      const geocodeResults = await geocoder.geocode({ placeId: prediction.place_id });
+      const geocodeResults = await new Promise((resolve) => {
+        geocoder.geocode({ placeId: prediction.place_id }, (results, status) => {
+          resolve({ results: results || [], status });
+        });
+      });
       const result = geocodeResults.results?.[0];
       if (!result?.geometry?.location) {
         return null;
@@ -133,7 +137,7 @@ async function reverseGeocodeWithNominatim(lat, lon) {
  * @returns {Promise<Array>} Array of results with {name, lat, lon, type}
  */
 export async function searchPlaces(query) {
-  if (!query || query.trim().length < 2) {
+  if (!query || query.trim().length < 1) {
     return [];
   }
 
@@ -163,7 +167,11 @@ export async function getPlaceName(lat, lon) {
   try {
     const maps = await loadGoogleMapsApi();
     const geocoder = new maps.Geocoder();
-    const payload = await geocoder.geocode({ location: { lat, lng: lon } });
+    const payload = await new Promise((resolve) => {
+      geocoder.geocode({ location: { lat, lng: lon } }, (results, status) => {
+        resolve({ results: results || [], status });
+      });
+    });
     const result = payload.results?.[0];
     return result?.formatted_address || result?.address_components?.[0]?.long_name || `${lat}, ${lon}`;
   } catch (error) {

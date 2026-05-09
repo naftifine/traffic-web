@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import './tailwind.css';
 import './styles.css';
 import 'leaflet/dist/leaflet.css';
 

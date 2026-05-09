@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 function Sidebar() {
@@ -19,7 +19,7 @@ function Sidebar() {
           to="/app/analysis"
           className={({ isActive }) => `menu-link${isActive ? ' active' : ''}`}
         >
-          Đánh giá mật độ
+          Hỗ trợ quyết định
         </NavLink>
         <NavLink
           to="/app/saved-places"
@@ -38,9 +38,14 @@ function Sidebar() {
       <div className="user-card">
         <p className="user-name">{currentUser?.fullName}</p>
         <p className="user-email">{currentUser?.email}</p>
-        <button type="button" className="btn-secondary" onClick={logout}>
-          Đăng xuất
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexDirection: 'column' }}>
+          <Link to="/app/profile" className="btn-secondary" style={{ textAlign: 'center', textDecoration: 'none', padding: '8px 12px' }}>
+            ⚙️ Cài đặt
+          </Link>
+          <button type="button" className="btn-secondary" onClick={logout}>
+            Đăng xuất
+          </button>
+        </div>
       </div>
     </aside>
   );

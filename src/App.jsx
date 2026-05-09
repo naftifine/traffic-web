@@ -8,6 +8,7 @@ import MapPage from './pages/MapPage';
 import AnalysisPage from './pages/AnalysisPage';
 import SavedPlacesPage from './pages/SavedPlacesPage';
 import NewsPage from './pages/NewsPage';
+import ProfilePage from './pages/ProfilePage';
 
 function App() {
   const { bootstrapping } = useAuth();
@@ -34,6 +35,7 @@ function App() {
         <Route path="analysis" element={<AnalysisPage />} />
         <Route path="saved-places" element={<SavedPlacesPage />} />
         <Route path="news" element={<NewsPage />} />
+        <Route path="profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/app/map" replace />} />
     </Routes>
