@@ -26,9 +26,26 @@ function readSession() {
   }
 }
 
+function getDevBypassSession() {
+  // Create a mock session for dev bypass
+  return {
+    id: 'dev-user-123',
+    email: 'dev@example.com',
+    fullName: 'Dev User',
+    phoneNumber: '0123456789',
+    avatar: null,
+    addresses: [],
+    accessToken: 'dev-token-bypass',
+    refreshToken: 'dev-refresh-bypass',
+  };
+}
+
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(readSession());
-  const [bootstrapping, setBootstrapping] = useState(Boolean(readSession()?.accessToken));
+  const devBypassEnabled = import.meta.env.VITE_DEV_BYPASS_AUTH === 'true';
+  const initialSession = devBypassEnabled ? getDevBypassSession() : readSession();
+
+  const [currentUser, setCurrentUser] = useState(initialSession);
+  const [bootstrapping, setBootstrapping] = useState(!devBypassEnabled && Boolean(readSession()?.accessToken));
 
   function writeSession(nextSession) {
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
@@ -53,6 +70,12 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    // Skip verification if dev bypass is enabled via env var
+    if (import.meta.env.VITE_DEV_BYPASS_AUTH === 'true') {
+      setBootstrapping(false);
+      return;
+    }
+
     const session = readSession();
 
     if (!session?.accessToken) {
@@ -60,7 +83,7 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    // Dev helper: skip backend verification if DEV_BYPASS_AUTH is set
+    // Dev helper: skip backend verification if DEV_BYPASS_AUTH localStorage is set
     if (localStorage.getItem('DEV_BYPASS_AUTH') === 'true') {
       setCurrentUser(session);
       setBootstrapping(false);
